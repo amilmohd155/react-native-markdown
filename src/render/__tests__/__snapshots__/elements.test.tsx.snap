@@ -223,6 +223,9 @@ exports[`element snapshots CodeBlockHeader 1`] = `
 exports[`element snapshots Divider 1`] = `
 <View>
   <View
+    accessible={false}
+    aria-hidden={true}
+    importantForAccessibility="no"
     style={
       {
         "backgroundColor": "#d1d9e0",
@@ -638,6 +641,7 @@ exports[`element snapshots Heading 1`] = `
 <View>
   <Text
     accessibilityRole="header"
+    aria-level={2}
     selectable={false}
     style={
       [
@@ -1172,7 +1176,6 @@ exports[`element snapshots ListItem 1`] = `
         }
       >
         <View
-          accessibilityLabel="done"
           accessibilityRole="checkbox"
           accessibilityState={
             {

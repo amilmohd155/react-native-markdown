@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Platform } from 'react-native';
+import { AccessibilityInfo, Animated, Platform } from 'react-native';
 
 /**
  * Block-level fade of a stream (P2b-5).
@@ -52,16 +52,30 @@ export function FadeIn({
   const [opacity] = useState(() => new Animated.Value(0));
   const [style] = useState(() => ({ opacity }));
   useEffect(() => {
-    const animation = Animated.timing(opacity, {
-      toValue: 1,
-      duration,
-      // The web has no native driver; asking for it warns.
-      useNativeDriver: Platform.OS !== 'web',
-      // A long stream must not hold up InteractionManager.
-      isInteraction: false,
-    });
-    animation.start();
-    return () => animation.stop();
+    let animation: Animated.CompositeAnimation | undefined;
+    let active = true;
+    const start = (reduce: boolean) => {
+      if (!active) return;
+      // Reduce Motion: no animation, fully opaque at once.
+      if (reduce) {
+        opacity.setValue(1);
+        return;
+      }
+      animation = Animated.timing(opacity, {
+        toValue: 1,
+        duration,
+        // The web has no native driver; asking for it warns.
+        useNativeDriver: Platform.OS !== 'web',
+        // A long stream must not hold up InteractionManager.
+        isInteraction: false,
+      });
+      animation.start();
+    };
+    AccessibilityInfo.isReduceMotionEnabled().then(start, () => start(false));
+    return () => {
+      active = false;
+      animation?.stop();
+    };
   }, [opacity, duration]);
   return <Animated.View style={style}>{children}</Animated.View>;
 }

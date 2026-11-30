@@ -319,7 +319,7 @@ function renderNode(
           key: id,
           style: section.container,
           accessibilityRole: 'summary',
-          accessibilityLabel: 'Footnotes',
+          accessibilityLabel: ctx.options.footnoteLabels.section ?? 'Footnotes',
         },
         createElement(
           InheritedTextContext.Provider,

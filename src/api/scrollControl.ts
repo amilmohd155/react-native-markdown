@@ -40,15 +40,15 @@ const AUTO_SCROLL_THRESHOLD = 40;
 /** Milliseconds between scroll events while `autoScroll` is on (iOS). */
 export const AUTO_SCROLL_THROTTLE = 16;
 /**
- * `scrollToBlock` on a list: the wait before each retry, how many retries in
- * a row may make no progress (the list measured no further block), and the
- * cap on retries overall. A list measures unmeasured blocks in batches, so a
- * long jump takes many rounds (seen on a device: 3 fixed retries stalled
- * part-way through a 480-block jump).
+ * `scrollToBlock` on a list: the wait before each retry, how long the list
+ * may measure no further block before the jump gives up, and the hard
+ * deadline. A list measures unmeasured blocks in batches, so a long jump takes
+ * many rounds (seen on a device: 3 fixed retries stalled part-way through a
+ * 480-block jump; on the iOS simulator a cold list needed 35-39 retries).
  */
 export const SCROLL_RETRY_MS = 100;
-export const SCROLL_RETRY_LIMIT = 3;
-const SCROLL_RETRY_MAX = 100;
+export const SCROLL_STALL_MS = 1000;
+export const SCROLL_RETRY_TIMEOUT_MS = 15000;
 
 /** The pixel threshold of an `autoScroll` option, or `null` when off. */
 export function autoScrollThreshold(
@@ -102,10 +102,12 @@ interface IndexRequest {
   readonly animated: boolean;
   readonly viewPosition: number;
   readonly viewOffset: number;
-  /** Retries in a row that measured no further block. */
-  attempts: number;
-  /** Retries overall. */
-  total: number;
+  /** When the request began (`Date.now()`). */
+  readonly started: number;
+  /** When the list last measured a further block. */
+  progressAt: number;
+  /** Failed attempts so far. */
+  tries: number;
   /** The highest block the list had measured at the last failure. */
   measured: number;
   /** `scrollToEnd`: once the last block is reached, scroll to the end. */
@@ -165,8 +167,9 @@ export class ScrollController {
             animated,
             viewPosition: 1,
             viewOffset: 0,
-            attempts: 0,
-            total: 0,
+            started: Date.now(),
+            progressAt: Date.now(),
+            tries: 0,
             measured: -1,
             end: true,
           };
@@ -277,22 +280,22 @@ export class ScrollController {
       return;
     }
     // Progress (the list measured further since the last failure) earns
-    // more retries: only a stalled list, or the overall cap, ends them.
+    // more retries: only a stalled list, or the deadline, ends them.
+    const now = Date.now();
     const measured = info.highestMeasuredFrameIndex ?? -1;
     if (measured > request.measured) {
       request.measured = measured;
-      request.attempts = 0;
+      request.progressAt = now;
     }
     if (
-      request.attempts >= SCROLL_RETRY_LIMIT ||
-      request.total >= SCROLL_RETRY_MAX
+      now - request.progressAt >= SCROLL_STALL_MS ||
+      now - request.started >= SCROLL_RETRY_TIMEOUT_MS
     ) {
       this.request = null;
       if (request.end) this.toEnd(false);
       return;
     }
-    request.attempts++;
-    request.total++;
+    request.tries++;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = undefined;
@@ -375,8 +378,9 @@ export class ScrollController {
         animated,
         viewPosition,
         viewOffset,
-        attempts: 0,
-        total: 0,
+        started: Date.now(),
+        progressAt: Date.now(),
+        tries: 0,
         measured: -1,
         end: false,
       };
@@ -408,7 +412,7 @@ export class ScrollController {
     if (this.failed) {
       // `scrollToEnd`, first failure: move to the end as known now, at
       // once; the retries carry it to the true end.
-      if (request.end && request.total === 1) this.toEnd(request.animated);
+      if (request.end && request.tries === 1) this.toEnd(request.animated);
       return;
     }
     if (this.request === request) this.request = null;

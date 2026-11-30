@@ -1,4 +1,4 @@
-import { Image, Linking, StyleSheet } from 'react-native';
+import { Image, Linking, Platform, StyleSheet } from 'react-native';
 import { fireEvent, render as renderRN } from '@testing-library/react-native';
 import {
   findAll,
@@ -93,7 +93,47 @@ describe('default elements', () => {
   it('gives headings the header role and the level style', async () => {
     const [heading] = hostTexts(await render('## Sub\n'));
     expect(heading!.props.accessibilityRole).toBe('header');
+    expect(heading!.props['aria-level']).toBe(2);
     expect(flat(heading!).fontSize).toBe(33);
+  });
+
+  it('hides the divider from screen readers', async () => {
+    const root = await render('a\n\n---\n');
+    const hidden = root.findAll(
+      (n) => n.type === 'View' && n.props['aria-hidden'] === true
+    );
+    expect(hidden).toHaveLength(1);
+    expect(hidden[0]!.props.accessible).toBe(false);
+    expect(hidden[0]!.props.importantForAccessibility).toBe('no');
+  });
+
+  describe('web roles', () => {
+    const roles = (root: Tree) =>
+      root
+        .findAll((n) => n.type === 'View' || n.type === 'Text')
+        .map((n) => n.props.role)
+        .filter(Boolean);
+    const SOURCE = '- a\n\n| h |\n|---|\n| c |\n';
+
+    it('adds list and table roles on web only', async () => {
+      const original = Platform.OS;
+      try {
+        Platform.OS = 'web';
+        expect(roles(await render(SOURCE))).toEqual([
+          'list',
+          'listitem',
+          'table',
+          'row',
+          'columnheader',
+          'row',
+          'cell',
+        ]);
+        Platform.OS = 'ios';
+        expect(roles(await render(SOURCE))).toEqual([]);
+      } finally {
+        Platform.OS = original;
+      }
+    });
   });
 
   it('renders hard breaks as newlines inside the paragraph text', async () => {

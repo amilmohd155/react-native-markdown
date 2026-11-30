@@ -19,6 +19,7 @@ import {
   Text,
   View,
   type ImageStyle,
+  type Role,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -66,9 +67,18 @@ function useBlockText(style: ElementStyle, extra?: StyleProp<TextStyle>) {
   };
 }
 
-export function Heading({ style, children }: ElementProps<'Heading'>) {
+/** `role` has no native equivalent for these, so it is web-only. */
+// `Platform` is a lazy getter on `react-native`: resolve it once, not per element.
+const platform = Platform;
+const webRole = (role: Role) => (platform.OS === 'web' ? { role } : undefined);
+
+export function Heading({ level, style, children }: ElementProps<'Heading'>) {
   return (
-    <Text accessibilityRole="header" {...useBlockText(style)}>
+    <Text
+      accessibilityRole="header"
+      aria-level={level}
+      {...useBlockText(style)}
+    >
       {children}
     </Text>
   );
@@ -93,7 +103,11 @@ export function Blockquote({ style, children }: ElementProps<'Blockquote'>) {
 }
 
 export function List({ style, children }: ElementProps<'List'>) {
-  return <View style={style.container}>{children}</View>;
+  return (
+    <View style={style.container} {...webRole('list')}>
+      {children}
+    </View>
+  );
 }
 
 /** Black or white, whichever reads on `bg` (`#rgb`/`#rrggbb`; else white). */
@@ -185,8 +199,9 @@ export function ListItem({
           extra > 0 && { marginVertical: extra },
         ]}
         accessibilityRole="checkbox"
-        accessibilityLabel={text ? text : undefined}
         accessibilityState={{ checked: shown, disabled: !task.interactive }}
+        aria-checked={shown}
+        aria-disabled={!task.interactive}
         disabled={!task.interactive}
         onPress={task.interactive ? task.toggle : undefined}
         hitSlop={checkboxHitSlop(boxSize, lineHeight, gap, width)}
@@ -228,6 +243,7 @@ export function ListItem({
 
   return (
     <View
+      {...webRole('listitem')}
       style={
         index > 0 && list.itemSpacing > 0
           ? [style.container, { marginTop: list.itemSpacing }]
@@ -289,7 +305,14 @@ export function CodeBlock({
 }
 
 export function Divider({ style }: ElementProps<'Divider'>) {
-  return <View style={style.container} />;
+  return (
+    <View
+      style={style.container}
+      accessible={false}
+      importantForAccessibility="no"
+      aria-hidden
+    />
+  );
 }
 
 export function HtmlBlock({ html, style }: ElementProps<'HtmlBlock'>) {
@@ -517,6 +540,7 @@ export function Table({ style, align, children }: ElementProps<'Table'>) {
       {/* Hidden while measuring, so unaligned columns never show. */}
       <View
         key={pass}
+        {...webRole('table')}
         style={
           frame === null
             ? hidden
@@ -572,7 +596,11 @@ const ALIGN_JUSTIFY = {
 } as const;
 
 export function TableRow({ style, children }: ElementProps<'TableRow'>) {
-  return <View style={style.container}>{children}</View>;
+  return (
+    <View style={style.container} {...webRole('row')}>
+      {children}
+    </View>
+  );
 }
 
 const CELL_ALIGN = {
@@ -583,6 +611,7 @@ const CELL_ALIGN = {
 
 export function TableCell({
   align,
+  header,
   column,
   style,
   children,
@@ -603,6 +632,7 @@ export function TableCell({
 
   return (
     <View
+      {...webRole(header ? 'columnheader' : 'cell')}
       style={[style.container, size]}
       onLayout={
         reporting

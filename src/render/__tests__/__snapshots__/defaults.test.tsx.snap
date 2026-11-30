@@ -4,6 +4,7 @@ exports[`default elements renders the gallery of block and inline elements 1`] =
 <View>
   <Text
     accessibilityRole="header"
+    aria-level={1}
     selectable={false}
     style={
       [
@@ -373,7 +374,6 @@ exports[`default elements renders the gallery of block and inline elements 1`] =
         }
       >
         <View
-          accessibilityLabel="done"
           accessibilityRole="checkbox"
           accessibilityState={
             {
@@ -520,7 +520,6 @@ exports[`default elements renders the gallery of block and inline elements 1`] =
         }
       >
         <View
-          accessibilityLabel="open"
           accessibilityRole="checkbox"
           accessibilityState={
             {
@@ -659,6 +658,9 @@ exports[`default elements renders the gallery of block and inline elements 1`] =
     </RCTScrollView>
   </View>
   <View
+    accessible={false}
+    aria-hidden={true}
+    importantForAccessibility="no"
     style={
       {
         "backgroundColor": "#d1d9e0",

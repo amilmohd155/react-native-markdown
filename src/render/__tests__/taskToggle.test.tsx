@@ -542,9 +542,16 @@ describe('task look and a11y (P3-20)', () => {
     expect(top + bottom).toBeLessThanOrEqual(gap);
   });
 
-  it('labels the box with the item text', async () => {
-    await render(<Markdown source={'- [ ] buy **milk**'} />);
-    expect(boxes()[0]!.props.accessibilityLabel).toBe('buy milk');
+  it('has role and state but no label, so the item text is read once', async () => {
+    await render(<Markdown source={'- [x] buy **milk**'} />);
+    const box = boxes()[0]!;
+    expect(box.props.accessibilityRole).toBe('checkbox');
+    expect(box.props.accessibilityState).toEqual({
+      checked: true,
+      disabled: false,
+    });
+    expect(box.props.accessibilityLabel).toBeUndefined();
+    expect(screen.getByText(/buy/)).toBeTruthy();
   });
 
   it('is disabled and does not toggle when read-only', async () => {

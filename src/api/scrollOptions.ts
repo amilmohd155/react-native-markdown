@@ -135,6 +135,9 @@ export interface MarkdownScrollComponentProps {
   readonly onScrollEndDrag?: ScrollEventHandler;
   readonly onMomentumScrollBegin?: ScrollEventHandler;
   readonly onMomentumScrollEnd?: ScrollEventHandler;
+  /** Web only (react-native-web forwards both to the DOM node). */
+  readonly onWheel?: () => void;
+  readonly onKeyDown?: () => void;
   readonly children?: ReactNode;
 }
 

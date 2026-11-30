@@ -71,6 +71,10 @@ export interface CodeBlockOptions {
   readonly lineNumbers?: boolean;
   /** Wrap long lines instead of scrolling horizontally. */
   readonly wrap?: boolean;
+  /** Accessibility label of the Copy button, e.g. to translate it. Default `'Copy code'`. */
+  readonly copyLabel?: string;
+  /** Accessibility label of the Wrap button. Default `'Wrap lines'`. */
+  readonly wrapLabel?: string;
 }
 
 /**
@@ -101,11 +105,14 @@ export interface FootnoteA11yLabels {
    * (the marks `↩`, `↩²`, ...).
    */
   readonly backLink: (index: number, reference: number) => string;
+  /** The footnote section. Default `'Footnotes'`. */
+  readonly section?: string;
 }
 
 /** English labels, used unless `footnoteLabels` is set. */
 export const DEFAULT_FOOTNOTE_LABELS: FootnoteA11yLabels = Object.freeze({
   reference: (index: number) => `Footnote ${index}`,
+  section: 'Footnotes',
   backLink: (index: number, reference: number) =>
     reference > 1
       ? `Back to reference ${index} (${reference})`
@@ -194,6 +201,8 @@ export interface RenderOptions {
     readonly lineNumbers: boolean;
     readonly wrap: boolean;
     readonly copyable: boolean;
+    readonly copyLabel: string;
+    readonly wrapLabel: string;
   };
 }
 
@@ -217,6 +226,8 @@ const DEFAULT_RENDER_OPTIONS: RenderOptions = Object.freeze({
     lineNumbers: false,
     wrap: false,
     copyable: false,
+    copyLabel: 'Copy code',
+    wrapLabel: 'Wrap lines',
   }),
 });
 
@@ -313,6 +324,8 @@ function optionsOf(input: RenderCtxInput): RenderOptions {
       lineNumbers: input.codeBlock?.lineNumbers ?? false,
       wrap: input.codeBlock?.wrap ?? false,
       copyable: input.handlers?.onCopyPress !== undefined,
+      copyLabel: input.codeBlock?.copyLabel ?? 'Copy code',
+      wrapLabel: input.codeBlock?.wrapLabel ?? 'Wrap lines',
     }),
   });
 }
@@ -364,6 +377,8 @@ export function useRenderCtx(input: RenderCtxInput): RenderCtx {
   const lineNumbers = input.codeBlock?.lineNumbers ?? false;
   const wrap = input.codeBlock?.wrap ?? false;
   const copyable = latest.onCopyPress !== undefined;
+  const copyLabel = input.codeBlock?.copyLabel ?? 'Copy code';
+  const wrapLabel = input.codeBlock?.wrapLabel ?? 'Wrap lines';
 
   const options = useMemo<RenderOptions>(
     () =>
@@ -380,7 +395,14 @@ export function useRenderCtx(input: RenderCtxInput): RenderCtx {
         scriptFallback,
         images,
         imageSizes,
-        codeBlock: Object.freeze({ header, lineNumbers, wrap, copyable }),
+        codeBlock: Object.freeze({
+          header,
+          lineNumbers,
+          wrap,
+          copyable,
+          copyLabel,
+          wrapLabel,
+        }),
       }),
     [
       softBreak,
@@ -399,6 +421,8 @@ export function useRenderCtx(input: RenderCtxInput): RenderCtx {
       lineNumbers,
       wrap,
       copyable,
+      copyLabel,
+      wrapLabel,
     ]
   );
 
