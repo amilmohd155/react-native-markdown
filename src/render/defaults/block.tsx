@@ -68,7 +68,9 @@ function useBlockText(style: ElementStyle, extra?: StyleProp<TextStyle>) {
 }
 
 /** `role` has no native equivalent for these, so it is web-only. */
-const webRole = (role: Role) => (Platform.OS === 'web' ? { role } : undefined);
+// `Platform` is a lazy getter on `react-native`: resolve it once, not per element.
+const platform = Platform;
+const webRole = (role: Role) => (platform.OS === 'web' ? { role } : undefined);
 
 export function Heading({ level, style, children }: ElementProps<'Heading'>) {
   return (
