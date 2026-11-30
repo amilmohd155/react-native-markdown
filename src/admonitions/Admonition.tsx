@@ -60,11 +60,8 @@ export const Admonition: ComponentType<
   }, [theme, text, accent]);
 
   return (
-    <View
-      style={container}
-      accessibilityRole="summary"
-      accessibilityLabel={title}
-    >
+    // No label: the title Text below is the stop that announces it.
+    <View style={container} accessibilityRole="summary">
       <Text style={titleText}>{title}</Text>
       {/* Like Blockquote: content inherits the alert's text style, and a
           checked item's reset no longer applies in here. */}

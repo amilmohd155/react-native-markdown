@@ -189,12 +189,14 @@ describe('admonitions: render', () => {
     expect(textOf(tree.container)).toBe('Achtungcareful');
   });
 
-  it('exposes a summary role labelled with the title', async () => {
+  it('exposes a summary role and announces the title once', async () => {
     await render(
       <Markdown source={'> [!TIP]\n> x'} plugins={[admonitions()]} />
     );
-    const box = screen.getByLabelText('Tip');
+    const box = screen.getByText('Tip').parent!;
     expect(box).toHaveProp('accessibilityRole', 'summary');
+    // The title Text is the stop that speaks it; a container label would repeat it.
+    expect(screen.queryByLabelText('Tip')).toBeNull();
     // Not `accessible`: that would fold the body into a single screen reader stop.
     expect(box.props.accessible).not.toBe(true);
   });
@@ -239,7 +241,7 @@ describe('admonitions: render', () => {
         theme="dark"
       />
     );
-    expect(screen.getByLabelText('Note')).toHaveStyle({
+    expect(screen.getByText('Note').parent).toHaveStyle({
       borderLeftColor: '#4493f8',
     });
   });

@@ -223,6 +223,9 @@ exports[`theme snapshots dark element CodeBlockHeader 1`] = `
 exports[`theme snapshots dark element Divider 1`] = `
 <View>
   <View
+    accessible={false}
+    aria-hidden={true}
+    importantForAccessibility="no"
     style={
       {
         "backgroundColor": "#3d444d",
@@ -638,6 +641,7 @@ exports[`theme snapshots dark element Heading 1`] = `
 <View>
   <Text
     accessibilityRole="header"
+    aria-level={2}
     selectable={false}
     style={
       [
@@ -1172,7 +1176,6 @@ exports[`theme snapshots dark element ListItem 1`] = `
         }
       >
         <View
-          accessibilityLabel="done"
           accessibilityRole="checkbox"
           accessibilityState={
             {
@@ -2481,7 +2484,6 @@ exports[`theme snapshots dark plugin taskLists 1`] = `
         }
       >
         <View
-          accessibilityLabel="open"
           accessibilityRole="checkbox"
           accessibilityState={
             {
@@ -2604,7 +2606,6 @@ exports[`theme snapshots dark plugin taskLists 1`] = `
         }
       >
         <View
-          accessibilityLabel="done"
           accessibilityRole="checkbox"
           accessibilityState={
             {
@@ -2960,6 +2961,9 @@ exports[`theme snapshots light element CodeBlockHeader 1`] = `
 exports[`theme snapshots light element Divider 1`] = `
 <View>
   <View
+    accessible={false}
+    aria-hidden={true}
+    importantForAccessibility="no"
     style={
       {
         "backgroundColor": "#d1d9e0",
@@ -3375,6 +3379,7 @@ exports[`theme snapshots light element Heading 1`] = `
 <View>
   <Text
     accessibilityRole="header"
+    aria-level={2}
     selectable={false}
     style={
       [
@@ -3909,7 +3914,6 @@ exports[`theme snapshots light element ListItem 1`] = `
         }
       >
         <View
-          accessibilityLabel="done"
           accessibilityRole="checkbox"
           accessibilityState={
             {
@@ -5218,7 +5222,6 @@ exports[`theme snapshots light plugin taskLists 1`] = `
         }
       >
         <View
-          accessibilityLabel="open"
           accessibilityRole="checkbox"
           accessibilityState={
             {
@@ -5341,7 +5344,6 @@ exports[`theme snapshots light plugin taskLists 1`] = `
         }
       >
         <View
-          accessibilityLabel="done"
           accessibilityRole="checkbox"
           accessibilityState={
             {

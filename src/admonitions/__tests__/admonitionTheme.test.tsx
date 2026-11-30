@@ -21,7 +21,7 @@ async function show(source: string, theme?: FlatThemeInput | 'dark') {
 }
 
 const box = (kind: (typeof KINDS)[number]) =>
-  StyleSheet.flatten(screen.getByLabelText(LABEL[kind]).props.style);
+  StyleSheet.flatten(screen.getByText(LABEL[kind]).parent!.props.style);
 
 describe('admonition theme: blockquote.admonitions', () => {
   it('uses a distinct accent bar, title and tint per kind', async () => {
