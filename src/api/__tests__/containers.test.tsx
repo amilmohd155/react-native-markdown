@@ -22,8 +22,9 @@ import { LIST_DEFAULTS } from '../containers';
 import { Markdown, type MarkdownProps } from '../Markdown';
 import {
   AUTO_SCROLL_THROTTLE,
-  SCROLL_RETRY_LIMIT,
   SCROLL_RETRY_MS,
+  SCROLL_RETRY_TIMEOUT_MS,
+  SCROLL_STALL_MS,
 } from '../scrollControl';
 import type {
   MarkdownListComponentProps,
@@ -678,7 +679,18 @@ describe('scroll control', () => {
      * blocks between attempts, until the target is measured.
      */
     function measuring(toIndex: jest.SpyInstance, from: number, step: number) {
+      measuringEvery(toIndex, from, step, 1);
+    }
+
+    /** Like `measuring`, but grows `measured` only on every `every`th attempt. */
+    function measuringEvery(
+      toIndex: jest.SpyInstance,
+      from: number,
+      step: number,
+      every: number
+    ) {
       let measured = from;
+      let calls = 0;
       toIndex.mockImplementation(function (
         this: {
           props: {
@@ -697,7 +709,7 @@ describe('scroll control', () => {
           averageItemLength: 50,
           highestMeasuredFrameIndex: measured,
         };
-        measured += step;
+        if (++calls % every === 0) measured += step;
         this.props.onScrollToIndexFailed?.(info);
       });
     }
@@ -728,15 +740,16 @@ describe('scroll control', () => {
         offset: 2500,
         animated: false,
       });
-      for (let retry = 1; retry <= SCROLL_RETRY_LIMIT; retry++) {
+      const retries = SCROLL_STALL_MS / SCROLL_RETRY_MS;
+      for (let retry = 1; retry <= retries; retry++) {
         await act(() => jest.advanceTimersByTime(SCROLL_RETRY_MS));
         expect(toIndex).toHaveBeenCalledTimes(1 + retry);
         expect(toIndex).toHaveBeenLastCalledWith(
           expect.objectContaining({ index: 50, animated: true })
         );
       }
-      await act(() => jest.advanceTimersByTime(10 * SCROLL_RETRY_MS));
-      expect(toIndex).toHaveBeenCalledTimes(1 + SCROLL_RETRY_LIMIT);
+      await act(() => jest.advanceTimersByTime(2 * SCROLL_STALL_MS));
+      expect(toIndex).toHaveBeenCalledTimes(1 + retries);
     });
 
     it('replaces a pending retry with a new call', async () => {
@@ -764,15 +777,47 @@ describe('scroll control', () => {
       ref.scrollToBlock(50);
       await act(() => jest.advanceTimersByTime(50 * SCROLL_RETRY_MS));
       expect(toIndex).toHaveBeenCalledTimes(10);
-      expect(toIndex.mock.calls.length).toBeGreaterThan(1 + SCROLL_RETRY_LIMIT);
     });
 
     it('stops retrying when the list measures nothing further', async () => {
       const { ref, toIndex } = await list(10);
       measuring(toIndex, 9, 0);
       ref.scrollToBlock(50);
-      await act(() => jest.advanceTimersByTime(50 * SCROLL_RETRY_MS));
-      expect(toIndex).toHaveBeenCalledTimes(1 + SCROLL_RETRY_LIMIT);
+      await act(() => jest.advanceTimersByTime(2 * SCROLL_STALL_MS));
+      expect(toIndex).toHaveBeenCalledTimes(
+        1 + SCROLL_STALL_MS / SCROLL_RETRY_MS
+      );
+    });
+
+    it('keeps retrying through slow batches shorter than the stall window', async () => {
+      const { ref, toIndex } = await list(10);
+      // A batch every 4th attempt (400 ms): 9, 39, 69, 99.
+      measuringEvery(toIndex, 9, 30, 4);
+      ref.scrollToEnd();
+      await act(() => jest.advanceTimersByTime(2 * SCROLL_STALL_MS));
+      expect(toIndex).toHaveBeenCalledTimes(13);
+      expect(endCalls().at(-1)).toEqual({ animated: true });
+    });
+
+    it('a long jump is not cut by a retry count', async () => {
+      const { ref, toIndex } = await list(10);
+      // One block per 2 attempts: 69 blocks take 138 retries, over 100.
+      measuringEvery(toIndex, 30, 1, 2);
+      ref.scrollToBlock(99);
+      await act(() => jest.advanceTimersByTime(SCROLL_RETRY_TIMEOUT_MS));
+      expect(toIndex).toHaveBeenCalledTimes(1 + 69 * 2);
+    });
+
+    it('stops at the hard deadline even while progressing', async () => {
+      const { ref, toIndex } = await list(10);
+      // 90 blocks at one per 2 attempts need 180 retries: 18 s.
+      measuringEvery(toIndex, 9, 1, 2);
+      ref.scrollToEnd();
+      await act(() => jest.advanceTimersByTime(2 * SCROLL_RETRY_TIMEOUT_MS));
+      expect(toIndex).toHaveBeenCalledTimes(
+        1 + SCROLL_RETRY_TIMEOUT_MS / SCROLL_RETRY_MS
+      );
+      expect(endCalls().at(-1)).toEqual({ animated: false });
     });
 
     it('scrollToEnd reaches the last block by index, then the end', async () => {
@@ -797,8 +842,10 @@ describe('scroll control', () => {
       const { ref, toIndex } = await list(10);
       measuring(toIndex, 9, 0);
       ref.scrollToEnd();
-      await act(() => jest.advanceTimersByTime(50 * SCROLL_RETRY_MS));
-      expect(toIndex).toHaveBeenCalledTimes(1 + SCROLL_RETRY_LIMIT);
+      await act(() => jest.advanceTimersByTime(2 * SCROLL_STALL_MS));
+      expect(toIndex).toHaveBeenCalledTimes(
+        1 + SCROLL_STALL_MS / SCROLL_RETRY_MS
+      );
       expect(endCalls()).toEqual([{ animated: true }, { animated: false }]);
     });
 
@@ -815,6 +862,18 @@ describe('scroll control', () => {
       await act(() => jest.advanceTimersByTime(50 * SCROLL_RETRY_MS));
       expect(toIndex).toHaveBeenCalledTimes(2);
     });
+
+    it.each(['onWheel', 'onKeyDown'])(
+      'web %s cancels a pending scrollToEnd retry',
+      async (name) => {
+        const { ref, toIndex, root } = await list(10);
+        measuring(toIndex, 9, 1);
+        ref.scrollToEnd();
+        await fire(root, name);
+        await act(() => jest.advanceTimersByTime(50 * SCROLL_RETRY_MS));
+        expect(toIndex).toHaveBeenCalledTimes(1);
+      }
+    );
   });
 
   describe.each(MODES)('autoScroll in %s mode', (mode) => {

@@ -185,6 +185,9 @@ function useScrollProps(
       // (follow-tail's own drag handler does the same).
       own.onScrollBeginDrag =
         (follow ? control.onScrollBeginDrag : undefined) ?? control.cancel;
+      // Web fires no drag event for a wheel or the keyboard: cancel on those.
+      own.onWheel = control.cancel;
+      own.onKeyDown = control.cancel;
     }
     return own;
   }, [
