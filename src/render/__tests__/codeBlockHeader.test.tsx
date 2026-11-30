@@ -16,9 +16,13 @@ const BASE: HeaderProps = {
   onCopy: null,
 };
 
-async function renderHeader(props: Partial<HeaderProps> = {}) {
+async function renderHeader(
+  props: Partial<HeaderProps> = {},
+  codeBlock?: { copyLabel?: string; wrapLabel?: string }
+) {
   const ctx = createRenderCtx({
     components: defaultComponents,
+    codeBlock,
     maxFontSizeMultiplier: 1.5,
   });
   const Header = defaultComponents.CodeBlockHeader;
@@ -44,6 +48,16 @@ describe('default CodeBlockHeader', () => {
       expect(screen.queryByText('ts')).toBeNull();
     }
   );
+
+  it('overrides the Copy and Wrap labels', async () => {
+    await renderHeader(
+      { onToggleWrap: () => {}, onCopy: () => {} },
+      { copyLabel: 'Copiar código', wrapLabel: 'Ajustar líneas' }
+    );
+    expect(screen.getByRole('button', { name: 'Ajustar líneas' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copiar código' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Copy code' })).toBeNull();
+  });
 
   it('shows Wrap with its state and wires onToggleWrap', async () => {
     const onToggleWrap = jest.fn();

@@ -56,6 +56,35 @@ describe('footnote section', () => {
     });
   });
 
+  it('overrides the section label with footnoteLabels.section', async () => {
+    const ctx = createRenderCtx({
+      components: defaultComponents,
+      footnoteLabels: {
+        reference: (i) => `Nota ${i}`,
+        backLink: (i) => `Volver ${i}`,
+        section: 'Notas al pie',
+      },
+    });
+    const { root } = await mount(DOC, ctx);
+    expect(
+      root.findAll(
+        (n) =>
+          n.type === 'View' && n.props.accessibilityLabel === 'Notas al pie'
+      )
+    ).toHaveLength(1);
+    // A labels object without `section` keeps the English default.
+    const legacy = createRenderCtx({
+      components: defaultComponents,
+      footnoteLabels: { reference: (i) => `${i}`, backLink: (i) => `${i}` },
+    });
+    const { root: r2 } = await mount(DOC, legacy);
+    expect(
+      r2.find(
+        (n) => n.type === 'View' && n.props.accessibilityLabel === 'Footnotes'
+      )
+    ).toBeTruthy();
+  });
+
   it('cascades the section text style into definition paragraphs', async () => {
     const { root } = await mount(DOC, defaultsCtx());
     const paragraph = root.find(

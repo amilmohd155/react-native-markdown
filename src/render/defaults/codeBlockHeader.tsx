@@ -52,7 +52,7 @@ export function CodeBlockHeader({
           onPress={onToggleWrap}
           hitSlop={HIT_SLOP}
           accessibilityRole="button"
-          accessibilityLabel="Wrap lines"
+          accessibilityLabel={options.codeBlock.wrapLabel}
           accessibilityState={{ selected: wrap }}
           {...pressed}
         >
@@ -71,7 +71,7 @@ export function CodeBlockHeader({
           disabled={open}
           hitSlop={HIT_SLOP}
           accessibilityRole="button"
-          accessibilityLabel="Copy code"
+          accessibilityLabel={options.codeBlock.copyLabel}
           accessibilityState={{ disabled: open }}
         >
           <Text
