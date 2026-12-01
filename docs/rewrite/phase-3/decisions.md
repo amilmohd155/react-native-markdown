@@ -70,7 +70,7 @@ Accepted · 2026-11-16
 - Retry rule is time-based (2026-11-30): a cold iOS simulator list needed 35-39 retries, and with a count limit it stopped mid-document (offset 3442 of 6880) and nothing re-armed it. Now it gives up after 1 s (`SCROLL_STALL_MS`) with no newly measured block, or at 15 s (`SCROLL_RETRY_TIMEOUT_MS`); then `scrollToEnd` does the native end.
 - Web (2026-11-30): react-native-web fires no `onScrollBeginDrag` for a wheel, trackpad or key, so on a list `onWheel` and `onKeyDown` (both forwarded to the DOM node) also cancel pending retries. Checked in Chromium on the Lists screen: a wheel up mid-`scrollToEnd` is not pulled back; End alone reaches the end in about 3.6 s. Not covered: scrollbar drag, and touch on web.
 - Android (S25 FE, 2026-11-30): a cold End reached the end in 3.6-4.1 s from one tap (30-33 retries); the largest gap between progress events was 189 ms against the 1 s window ([results](../../../bench/results/android-scrollToEnd-s25fe-2026-11-30.md)).
-- Still to confirm: a release build, the keyboard resize, and Reanimated's ref and handler shapes (Reanimated is not a dependency).
+- Leftovers checked (S25 FE, 2026-12-01; Expo Go dev for the first three, then a release build): the tail follows while the keyboard opens and closes (padding `KeyboardAvoidingView`); `Animated.ScrollView` and `Animated.FlatList` through `component` + `componentRef` work with `useScrollOffset` and an `useAnimatedScrollHandler` `onScroll` next to `autoScroll`; footnote refs and back-links jump; release build: `scrollToEnd`, footnote jump, keyboard follow and the Reanimated list pass. Reanimated stays out of the dependencies (temporary screen, not committed). Not run: iOS, web keyboard.
 
 ## P3-6: The image placeholder ships with or before `virtualize`
 
@@ -396,7 +396,7 @@ Accepted · 2026-11-30
 - **Evidence:** iOS simulator accessibility-tree pass: [a11y-ios-sim-2026-11-30.md](../../../bench/results/a11y-ios-sim-2026-11-30.md).
 - **Waived by name** (carried from P3-35 to P3-37, user decisions, 2026-11-22): VoiceOver speech, TalkBack, a physical iPhone. **Unchecked, not yet waived:** reduce motion on a device, large text.
 - **Open:**
-  - Interactive footnote links are unchecked on a device (Lists screen).
+  - Interactive footnote links: checked on the S25 FE, dev and release (2026-12-01).
   - Fixed in this pass: a task item was read twice (checkbox labelled with the item text, then the text). The checkbox now has role and state only; the text stays its own stop so links in it stay reachable.
   - The code block label has no language.
   - A table has no row grouping (no native role).
