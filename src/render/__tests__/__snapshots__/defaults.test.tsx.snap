@@ -626,6 +626,8 @@ exports[`default elements renders the gallery of block and inline elements 1`] =
     </View>
   </View>
   <View
+    accessibilityLabel="js code: const a = 1;"
+    accessible={true}
     style={
       {
         "backgroundColor": "#f6f8fa",

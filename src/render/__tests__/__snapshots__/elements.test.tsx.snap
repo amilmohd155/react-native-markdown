@@ -40,6 +40,8 @@ exports[`element snapshots Blockquote 1`] = `
 exports[`element snapshots CodeBlock 1`] = `
 <View>
   <View
+    accessibilityLabel="ts code: const a = 1;"
+    accessible={true}
     style={
       {
         "backgroundColor": "#f6f8fa",

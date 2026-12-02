@@ -11,6 +11,7 @@ import {
 } from 'react';
 import {
   FlatList,
+  Platform,
   ScrollView,
   View,
   type LayoutChangeEvent,
@@ -95,6 +96,18 @@ export function listOptions(
   return merged as VirtualizeOptions;
 }
 
+/** The browser window, for the key listener of follow-tail (web only). */
+interface KeyTarget {
+  addEventListener(
+    type: 'keydown',
+    listener: (e: { key?: string }) => void
+  ): void;
+  removeEventListener(
+    type: 'keydown',
+    listener: (e: { key?: string }) => void
+  ): void;
+}
+
 type ScrollProps = Omit<MarkdownScrollComponentProps, 'children'> &
   Pick<MarkdownListComponentProps, 'onScrollToIndexFailed'>;
 
@@ -141,6 +154,12 @@ function useScrollProps(
 
   useLayoutEffect(() => control.configure(threshold, blockCount));
   useEffect(() => () => control.dispose(), [control]);
+  useEffect(() => {
+    if (!follow || Platform.OS !== 'web') return;
+    const win = globalThis as unknown as KeyTarget;
+    win.addEventListener('keydown', control.onEndKey);
+    return () => win.removeEventListener('keydown', control.onEndKey);
+  }, [control, follow]);
   useImperativeHandle(ref, () => control.handle, [control]);
 
   const received = useRef(false);

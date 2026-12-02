@@ -347,7 +347,8 @@ describe('text content is the code exactly', () => {
     );
     const roots = codeRoots(tree);
     expect(roots).toHaveLength(1);
-    expect(roots[0]!.props.accessibilityLabel).toBe(expected);
+    const tag = /^[`~]{3,}(\S+)/.exec(source)![1];
+    expect(roots[0]!.props.accessibilityLabel).toBe(`${tag} code: ${expected}`);
     expect(renderedCode(tree)).toBe(expected);
     expect(renderedCode(tree)).toBe(await plainText(source));
   };
@@ -382,7 +383,9 @@ describe('text content is the code exactly', () => {
         </RenderCtxContext.Provider>
       );
       expect(renderedCode(tree)).toBe(code);
-      expect(codeRoots(tree)[0]!.props.accessibilityLabel).toBe(code);
+      expect(codeRoots(tree)[0]!.props.accessibilityLabel).toBe(
+        `${tag} code: ${code}`
+      );
     }
   );
 
@@ -404,7 +407,7 @@ describe('text content is the code exactly', () => {
       expect(chunks).toHaveLength(1);
       expect(chunks[0]!.type).toBe('Text');
       expect(textOf(chunks[0]!)).toBe('');
-      expect(codeRoots(tree)[0]!.props.accessibilityLabel).toBe('');
+      expect(codeRoots(tree)[0]!.props.accessibilityLabel).toBe('ts code: ');
     }
   );
 

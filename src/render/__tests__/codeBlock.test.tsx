@@ -116,7 +116,11 @@ describe('default CodeBlock layouts (P3-35)', () => {
     const tree = await renderTree(element);
     const style = ctx.theme.elements.CodeBlock;
     const today = await renderTree(
-      <View style={style.container}>
+      <View
+        style={style.container}
+        accessible
+        accessibilityLabel={`ts code: ${CODE}`}
+      >
         <ScrollView
           horizontal
           bounces={false}
@@ -136,7 +140,11 @@ describe('default CodeBlock layouts (P3-35)', () => {
     const tree = await renderTree(element);
     const style = ctx.theme.elements.CodeBlock;
     const expected = await renderTree(
-      <View style={style.container}>
+      <View
+        style={style.container}
+        accessible
+        accessibilityLabel={`ts code: ${CODE}`}
+      >
         <Text style={style.text} selectable={false}>
           {CODE}
         </Text>
@@ -268,7 +276,9 @@ describe('default CodeBlock layouts (P3-35)', () => {
         });
         const labelled = all(isLabelled);
         expect(labelled).toHaveLength(1);
-        expect(labelled[0]!.props.accessibilityLabel).toBe(CODE);
+        expect(labelled[0]!.props.accessibilityLabel).toBe(
+          header ? CODE : `ts code: ${CODE}`
+        );
       }
     }
   });

@@ -39,6 +39,7 @@ import { checkboxHitSlop } from '../checkbox';
 import { codeLayout, PlainCodeBody } from './codeBlockLayout';
 import {
   CodeBlockShell,
+  codeBlockLabel,
   useCodeBlockHeader,
   useCodeBlockWrap,
 } from './codeBlockShell';
@@ -293,10 +294,12 @@ export function CodeBlock({
   return (
     <CodeBlockShell
       code={code}
+      label={codeBlockLabel(code, language, options.codeBlock.languageLabel)}
       style={style.container}
       header={header}
       // Numbered bodies are hidden from accessibility: the label reads them.
-      labelled={lineNumbers}
+      // A language label also needs the labelled element.
+      labelled={lineNumbers || language !== null}
     >
       <PlainCodeBody
         code={code}

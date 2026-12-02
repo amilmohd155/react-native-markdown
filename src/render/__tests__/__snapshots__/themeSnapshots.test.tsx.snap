@@ -40,6 +40,8 @@ exports[`theme snapshots dark element Blockquote 1`] = `
 exports[`theme snapshots dark element CodeBlock 1`] = `
 <View>
   <View
+    accessibilityLabel="ts code: const a = 1;"
+    accessible={true}
     style={
       {
         "backgroundColor": "#151b23",
@@ -2778,6 +2780,8 @@ exports[`theme snapshots light element Blockquote 1`] = `
 exports[`theme snapshots light element CodeBlock 1`] = `
 <View>
   <View
+    accessibilityLabel="ts code: const a = 1;"
+    accessible={true}
     style={
       {
         "backgroundColor": "#f6f8fa",

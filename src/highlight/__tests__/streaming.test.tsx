@@ -272,8 +272,10 @@ const codeRoot = (tree: Tree): TestInstance | null => {
   expect(scrolls).toHaveLength(1);
   return scrolls[0]!.parent;
 };
+// The highlighted body hides its chunks; the core block (with a language
+// label) is accessible but hides nothing.
 const accessibleCount = (tree: Tree) =>
-  tree.findAll((n) => n.props.accessible === true).length;
+  tree.findAll((n) => n.props.accessibilityElementsHidden === true).length;
 
 type Sample = {
   /** Characters appended to the hook so far. */

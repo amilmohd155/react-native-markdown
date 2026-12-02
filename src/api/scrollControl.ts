@@ -29,7 +29,7 @@ import type {
  *   never resumed).
  * - Content growth (`onContentSizeChange`) or a viewport resize
  *   (`onLayout`) while pinned and untouched: one non-animated
- *   `scrollToEnd`.
+ *   `scrollToEnd`, unless the offset is already within 1 px of the end.
  * Spec: docs/rewrite/phase-3/virtualization.md#design
  */
 
@@ -134,9 +134,17 @@ export class ScrollController {
   private momentum = false;
   private offset = 0;
   private content = 0;
+  /** Content height at the last scroll event. */
+  private seen = 0;
   /** Height from the last `onContentSizeChange`, to detect growth. */
   private sized = 0;
   private viewport = 0;
+  /**
+   * Height from the last `onLayout`, apart from `viewport`: on web the
+   * browser's scroll event can report the new height first, and the resize
+   * must still follow.
+   */
+  private laidOut = 0;
 
   // `scroll`: offsets of laid-out blocks, by index.
   private readonly blockY: number[] = [];
@@ -207,6 +215,21 @@ export class ScrollController {
     this.request = null;
   };
 
+  /**
+   * Web `End` key, heard on the window (the scroller gets no key event
+   * unless it has focus). The browser's jump is smooth and aims at the end as
+   * it was at the key press, so it lands short of a growing tail, and a
+   * downward scroll alone never re-pins. Resume following instead.
+   * shortcut: any scroller of the page, not only this one; fine while a
+   * paused follow-tail list is the one the user was just scrolling.
+   */
+  readonly onEndKey = (event: { key?: string }) => {
+    if (event.key !== 'End' || this.threshold === null || this.pinned) return;
+    this.cancel();
+    this.pinned = true;
+    this.follow();
+  };
+
   readonly setInstance = (instance: unknown) => {
     this.instance = instance;
   };
@@ -249,7 +272,8 @@ export class ScrollController {
 
   readonly onLayout = (event: LayoutChangeEvent) => {
     const height = event.nativeEvent.layout.height;
-    if (height === this.viewport) return;
+    if (height === this.laidOut) return;
+    this.laidOut = height;
     this.viewport = height;
     this.follow();
   };
@@ -315,9 +339,14 @@ export class ScrollController {
     const content = nativeEvent.contentSize.height;
     const viewport = nativeEvent.layoutMeasurement.height;
     const lastOffset = this.offset;
-    const lastContent = this.content;
+    // The content at the previous scroll event, not `this.content`: that may
+    // already hold a shrink reported by `onContentSizeChange`, and the
+    // browser then moves the offset up with it (seen on web `virtualize`: a
+    // re-estimated height unpinned following for good).
+    const lastContent = this.seen;
     this.offset = offset;
     this.content = content;
+    this.seen = content;
     if (viewport > 0) this.viewport = viewport;
     if (this.threshold === null) return;
     const bottom = this.atBottom(offset, content, this.viewport);
@@ -331,7 +360,15 @@ export class ScrollController {
   private follow() {
     if (this.threshold === null) return;
     if (!this.pinned || this.dragging || this.momentum) return;
-    if (this.viewport > 0 && this.content <= this.viewport) return;
+    if (this.viewport > 0) {
+      if (this.content <= this.viewport) return;
+      // Already there, within rounding. iOS snaps the offset to device pixels,
+      // so `scrollToEnd` here would never be a native no-op: it emits another
+      // momentum end, which calls us again, forever.
+      // shortcut: ignores a bottom `contentInset` (only a custom `component`
+      // can set one); add it to the gap if such a view loops.
+      if (Math.abs(this.content - this.viewport - this.offset) < 1) return;
+    }
     this.toEnd(false);
   }
 
