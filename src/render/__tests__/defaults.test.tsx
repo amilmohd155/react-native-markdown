@@ -289,6 +289,33 @@ describe('links', () => {
   });
 });
 
+describe('code block language label (P3-38)', () => {
+  const labelOf = (root: Tree) =>
+    root.findAll(
+      (n) =>
+        n.props.accessible === true && n.props.accessibilityRole !== 'button'
+    )[0]?.props.accessibilityLabel;
+
+  it('names the language; no language keeps the bare code', async () => {
+    expect(labelOf(await render('```json\n{}\n```\n'))).toBe('json code: {}');
+    expect(labelOf(await render('```\n{}\n```\n'))).toBeUndefined();
+  });
+
+  it('header on: the bar names the language, the body is the bare code', async () => {
+    const codeBlock = { header: true };
+    for (const fence of ['```json\n{}\n```\n', '```\n{}\n```\n']) {
+      expect(labelOf(await render(fence, { codeBlock }))).toBe('{}');
+    }
+  });
+
+  it('is overridable with codeBlock.languageLabel', async () => {
+    const root = await render('```json\n{}\n```\n', {
+      codeBlock: { languageLabel: 'Código {language}' },
+    });
+    expect(labelOf(root)).toBe('Código json: {}');
+  });
+});
+
 describe('code block header (P3-35)', () => {
   const FENCE = '```ts title="a.ts"\nconst a = 1;\n```\n';
   const copyButtons = (node: TestInstance) =>
@@ -300,7 +327,7 @@ describe('code block header (P3-35)', () => {
     root.find((n) => n.props.horizontal === true).parent!;
 
   it('is off by default: one unlabelled container, as before', async () => {
-    const root = await render(FENCE);
+    const root = await render('```\nconst a = 1;\n```\n');
     expect(root.findAll((n) => n.props.accessible === true)).toEqual([]);
     expect(hostTexts(root).map((n) => n.props.children)).toEqual([
       'const a = 1;',

@@ -26,6 +26,7 @@ import {
 } from '../render/defaults/codeBlockLayout';
 import {
   CodeBlockShell,
+  codeBlockLabel,
   useCodeBlockHeader,
   useCodeBlockWrap,
 } from '../render/defaults/codeBlockShell';
@@ -245,6 +246,7 @@ function Highlighted({
   return (
     <CodeBlockShell
       code={code}
+      label={codeBlockLabel(code, language, options.codeBlock.languageLabel)}
       style={style.container}
       header={header}
       labelled

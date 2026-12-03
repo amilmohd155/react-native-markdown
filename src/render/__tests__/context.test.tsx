@@ -51,6 +51,7 @@ describe('createRenderCtx', () => {
         copyable: false,
         copyLabel: 'Copy code',
         wrapLabel: 'Wrap lines',
+        languageLabel: '{language} code',
       },
     });
     expect(Object.isFrozen(ctx)).toBe(true);
@@ -73,6 +74,7 @@ describe('createRenderCtx', () => {
     expect(ctx.options.codeBlock).toEqual({
       copyLabel: 'Copy code',
       wrapLabel: 'Wrap lines',
+      languageLabel: '{language} code',
       header: false,
       lineNumbers: false,
       wrap: true,

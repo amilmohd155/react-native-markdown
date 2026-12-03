@@ -747,8 +747,8 @@ describe.each(['scroll', 'virtualize'] as const)(
       await fire(root, 'onMomentumScrollBegin', scrollEvent(300, 1200));
       await fire(root, 'onContentSizeChange', 300, 1250); // mid-fling
       expect(scrollViewMocks.scrollToEnd).toHaveBeenCalledTimes(1);
-      // The fling ends at the end: pinned again, and it catches up at once.
-      await fire(root, 'onMomentumScrollEnd', scrollEvent(650, 1250));
+      // The fling ends near the end: pinned again, and it catches up at once.
+      await fire(root, 'onMomentumScrollEnd', scrollEvent(620, 1250));
       expect(scrollViewMocks.scrollToEnd).toHaveBeenCalledTimes(2);
       await fire(root, 'onContentSizeChange', 300, 1400);
       expect(scrollViewMocks.scrollToEnd).toHaveBeenCalledTimes(3);

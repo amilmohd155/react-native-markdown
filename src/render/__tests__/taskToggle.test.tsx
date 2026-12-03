@@ -3,7 +3,7 @@
  * its reset keys and the interactive state of the boxes.
  */
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Markdown } from '../../api/Markdown';
 import { parse } from '../../api/parse';
@@ -350,6 +350,16 @@ describe('useTaskState', () => {
 });
 
 describe('task look and a11y (P3-20)', () => {
+  // Jest's window has fontScale 2; the column width below assumes 1.
+  beforeEach(() => {
+    jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ ...Dimensions.get('window'), fontScale: 1 });
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   const style = (text: string) => {
     const node = screen.getByText(text);
     return StyleSheet.flatten(node.props.style) ?? {};

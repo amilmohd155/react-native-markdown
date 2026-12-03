@@ -6,6 +6,11 @@ import type { ElementProps } from '../elements';
 export interface CodeBlockShellProps {
   /** The block's code: the accessibility label of the labelled element. */
   readonly code: string;
+  /**
+   * The accessibility label of the labelled element when there is no
+   * `header`; default `code`.
+   */
+  readonly label?: string;
   /** The resolved `CodeBlock` container style. */
   readonly style: StyleProp<ViewStyle>;
   /** A bar above the body (P3-35); omitted, the shell is today's container. */
@@ -34,7 +39,7 @@ export interface CodeBlockShellProps {
  *     View   container style without padding (background, radius, margins,
  *            borders; overflow defaults to hidden so the radius clips the bar)
  *       header
- *       View   the padding keys; accessible, labelled with the code
+ *       View   the padding keys; accessible, labelled with the bare code
  *         children
  *
  * The header sits outside the labelled element, so its buttons stay
@@ -44,6 +49,7 @@ export interface CodeBlockShellProps {
  */
 export function CodeBlockShell({
   code,
+  label = code,
   style,
   header,
   labelled = false,
@@ -56,7 +62,7 @@ export function CodeBlockShell({
   );
   if (split === null) {
     return labelled ? (
-      <View style={style} accessible accessibilityLabel={code}>
+      <View style={style} accessible accessibilityLabel={label}>
         {children}
       </View>
     ) : (
@@ -66,11 +72,28 @@ export function CodeBlockShell({
   return (
     <View style={split.outer}>
       {header}
+      {/* Bare code: the header names the language. A custom one may not,
+          which the library cannot know. */}
       <View style={split.padding} accessible accessibilityLabel={code}>
         {children}
       </View>
     </View>
   );
+}
+
+/**
+ * The accessibility label of a code block: the code, prefixed with
+ * `codeBlock.languageLabel` when the fence has a language. The shell uses it
+ * only without a header.
+ */
+export function codeBlockLabel(
+  code: string,
+  language: string | null,
+  languageLabel: string
+): string {
+  return language === null
+    ? code
+    : `${languageLabel.replace('{language}', () => language)}: ${code}`;
 }
 
 /**

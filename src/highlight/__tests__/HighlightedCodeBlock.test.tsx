@@ -310,13 +310,26 @@ describe('blank lines at chunk seams', () => {
 });
 
 describe('accessibility', () => {
+  it('names the language, overridable with codeBlock.languageLabel', async () => {
+    const tree = await renderTree(
+      <Markdown
+        source={fence('ts', TS)}
+        plugins={plugins}
+        codeBlock={{ languageLabel: 'Código {language}' }}
+      />
+    );
+    expect(codeRoot(tree).props.accessibilityLabel).toBe(
+      `Código ts: ${TS.slice(0, -1)}`
+    );
+  });
+
   it('is one accessible element labelled with the code', async () => {
     const tree = await renderTree(
       <Markdown source={fence('ts', TS)} plugins={plugins} />
     );
     const root = codeRoot(tree);
     expect(root.props.accessible).toBe(true);
-    expect(root.props.accessibilityLabel).toBe(TS.slice(0, -1));
+    expect(root.props.accessibilityLabel).toBe(`ts code: ${TS.slice(0, -1)}`);
     expect(tree.findAll((n) => n.props.accessible === true)).toEqual([root]);
     const hidden = findAll(
       root,
@@ -342,6 +355,7 @@ describe('accessibility', () => {
       findAll: (match: Match) => findAll(view.container, match),
     } as Tree;
     const body = codeRoot(tree);
+    // The bar names the language, so the body does not.
     expect(body.props.accessibilityLabel).toBe(TS.slice(0, -1));
     const copy = tree.find(
       (n) => n.type === 'View' && n.props.accessibilityLabel === 'Copy code'
@@ -425,14 +439,17 @@ describe('plain fallback', () => {
         <C {...props} code={code} />
       </RenderCtxContext.Provider>
     );
-    const accessible = (tree: Tree) =>
-      tree.findAll((n) => n.props.accessible === true).length;
+    // The core block is one Text holding the code string; a highlighted one
+    // holds colour spans.
+    const plain = (tree: Tree, code: string) =>
+      tree.findAll((n) => n.type === 'Text' && n.props.children === code)
+        .length;
     const tree = await renderTree(at('let a = 1;'));
-    expect(accessible(tree)).toBe(1);
+    expect(plain(tree, 'let a = 1;')).toBe(0);
     await tree.rerender(at('let a = 1; let b'));
-    expect(accessible(tree)).toBe(0);
+    expect(plain(tree, 'let a = 1; let b')).toBe(1);
     await tree.rerender(at('let a'));
-    expect(accessible(tree)).toBe(0);
+    expect(plain(tree, 'let a')).toBe(1);
   });
 });
 
@@ -679,7 +696,7 @@ describe('one Text for a small closed block (P3-30)', () => {
     if (one) expect(count).toBe(1);
     else expect(count).toBeGreaterThan(1);
     expect(chunkTexts(tree).join('\n')).toBe(code);
-    expect(codeRoot(tree).props.accessibilityLabel).toBe(code);
+    expect(codeRoot(tree).props.accessibilityLabel).toBe(`ts code: ${code}`);
   });
 
   it('is chunked while open and one Text at close, in the same wrapper', async () => {
@@ -966,7 +983,9 @@ describe('line numbers and wrap (P3-35)', () => {
         });
         const labelled = tree.findAll(isLabelled);
         expect(labelled).toHaveLength(1);
-        expect(labelled[0]!.props.accessibilityLabel).toBe(CODE);
+        expect(labelled[0]!.props.accessibilityLabel).toBe(
+          header ? CODE : `ts code: ${CODE}`
+        );
         // Nothing inside the body is reachable on its own.
         expect(
           findAll(labelled[0]!, (n) => n.props.accessible === true)
@@ -1069,7 +1088,7 @@ describe('line numbers and wrap (P3-35)', () => {
       );
       expect(spans(tree, '42').map(colorOf)).toEqual([lightSyntax.number]);
       // The label is the code, without numbers.
-      expect(body(tree).props.accessibilityLabel).toBe(CODE);
+      expect(body(tree).props.accessibilityLabel).toBe(`ts code: ${CODE}`);
     });
 
     it('chunks over the limit and while open, with a mirrored gutter', async () => {
@@ -1244,7 +1263,7 @@ describe('line numbers and wrap (P3-35)', () => {
           expect(gutters(tree).map(textOf)).toEqual(['1\n2\n3\n4\n5']);
           expect(codes(tree).map(textOf)).toEqual([CODE]);
         }
-        expect(body(tree).props.accessibilityLabel).toBe(CODE);
+        expect(body(tree).props.accessibilityLabel).toBe(`ts code: ${CODE}`);
         // The final tree is the static one.
         const still = await renderTree(element({ codeBlock }, CODE, false));
         expect(tree.toJSON()).toEqual(still.toJSON());

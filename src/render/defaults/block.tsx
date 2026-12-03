@@ -17,6 +17,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ImageStyle,
   type Role,
@@ -38,6 +39,7 @@ import { checkboxHitSlop } from '../checkbox';
 import { codeLayout, PlainCodeBody } from './codeBlockLayout';
 import {
   CodeBlockShell,
+  codeBlockLabel,
   useCodeBlockHeader,
   useCodeBlockWrap,
 } from './codeBlockShell';
@@ -132,22 +134,26 @@ export function ListItem({
   style,
   children,
 }: ElementProps<'ListItem'>) {
-  const { theme } = useRenderContext();
+  const { theme, options } = useRenderContext();
+  const { fontScale } = useWindowDimensions();
   const task = useTaskState(taskIndex, checked, text);
   const markerChars = useContext(ListMarkerContext);
   const gap = useContext(ListGapContext);
   const inherited = useContext(InheritedTextContext);
 
   // Same width for every item of the list, from its longest marker, so
-  // "9." and "10." stay aligned (right-aligned when ordered).
+  // "9." and "10." stay aligned (right-aligned when ordered). The estimate
+  // follows the system font scale, capped like the text (`maxFontSizeMultiplier`).
   const { fontSize, list, checkbox } = theme.tokens;
   const textSize = style.text.fontSize ?? fontSize.base;
   const boxSize = checkbox.size ?? textSize * CHECKBOX_SIZE;
+  const cap = options.maxFontSizeMultiplier;
+  const scale = cap !== null && cap >= 1 ? Math.min(fontScale, cap) : fontScale;
   const width = Math.max(
     list.indent,
     Math.max(
       list.markerMinWidth,
-      Math.ceil(markerChars * fontSize.base * 0.6)
+      Math.ceil(markerChars * textSize * scale * 0.6)
     ) + list.gap,
     checked === null ? 0 : Math.floor(boxSize) + list.gap
   );
@@ -173,6 +179,7 @@ export function ListItem({
           inherited,
           ordered ? list.orderedStyle : list.bulletStyle,
         ]}
+        maxFontSizeMultiplier={cap ?? undefined}
         accessible={false}
       >
         {marker}
@@ -287,10 +294,12 @@ export function CodeBlock({
   return (
     <CodeBlockShell
       code={code}
+      label={codeBlockLabel(code, language, options.codeBlock.languageLabel)}
       style={style.container}
       header={header}
       // Numbered bodies are hidden from accessibility: the label reads them.
-      labelled={lineNumbers}
+      // A language label also needs the labelled element.
+      labelled={lineNumbers || language !== null}
     >
       <PlainCodeBody
         code={code}

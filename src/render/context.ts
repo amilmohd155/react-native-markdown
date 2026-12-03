@@ -75,6 +75,13 @@ export interface CodeBlockOptions {
   readonly copyLabel?: string;
   /** Accessibility label of the Wrap button. Default `'Wrap lines'`. */
   readonly wrapLabel?: string;
+  /**
+   * Accessibility label prefix of a block with a fence language; `{language}`
+   * is replaced by it. The block reads `<prefix>: <code>`. Default
+   * `'{language} code'`. A block without a language reads just the code, as
+   * does every block with `header` on.
+   */
+  readonly languageLabel?: string;
 }
 
 /**
@@ -203,6 +210,7 @@ export interface RenderOptions {
     readonly copyable: boolean;
     readonly copyLabel: string;
     readonly wrapLabel: string;
+    readonly languageLabel: string;
   };
 }
 
@@ -228,6 +236,7 @@ const DEFAULT_RENDER_OPTIONS: RenderOptions = Object.freeze({
     copyable: false,
     copyLabel: 'Copy code',
     wrapLabel: 'Wrap lines',
+    languageLabel: '{language} code',
   }),
 });
 
@@ -326,6 +335,7 @@ function optionsOf(input: RenderCtxInput): RenderOptions {
       copyable: input.handlers?.onCopyPress !== undefined,
       copyLabel: input.codeBlock?.copyLabel ?? 'Copy code',
       wrapLabel: input.codeBlock?.wrapLabel ?? 'Wrap lines',
+      languageLabel: input.codeBlock?.languageLabel ?? '{language} code',
     }),
   });
 }
@@ -379,6 +389,7 @@ export function useRenderCtx(input: RenderCtxInput): RenderCtx {
   const copyable = latest.onCopyPress !== undefined;
   const copyLabel = input.codeBlock?.copyLabel ?? 'Copy code';
   const wrapLabel = input.codeBlock?.wrapLabel ?? 'Wrap lines';
+  const languageLabel = input.codeBlock?.languageLabel ?? '{language} code';
 
   const options = useMemo<RenderOptions>(
     () =>
@@ -402,6 +413,7 @@ export function useRenderCtx(input: RenderCtxInput): RenderCtx {
           copyable,
           copyLabel,
           wrapLabel,
+          languageLabel,
         }),
       }),
     [
@@ -423,6 +435,7 @@ export function useRenderCtx(input: RenderCtxInput): RenderCtx {
       copyable,
       copyLabel,
       wrapLabel,
+      languageLabel,
     ]
   );
 
