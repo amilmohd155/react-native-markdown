@@ -1418,3 +1418,19 @@ Medians, ms:
 - **No regression.** `reRenderOneBlock` is 41.7 ms (current runs 37.2 to 46.6) against 42.3 and 41.6 ms at `55ca455`; the run-to-run spread is as large as the difference. The `v1-obj` variant (a theme object with 7 element keys) matches `v1` in every run.
 - **Resolve micro-bench** (`resolveTheme`, 7-key flat input, cold): 0.24 to 0.26 ms in two runs, 0.16 ms in a faster one; `55ca455` 0.098 and 0.104 ms. A cache hit is about 0.65 us (0.43 to 0.66 us), so an equal theme reuses the cached result and the cold cost is paid once per distinct theme.
 - **`check:budgets`** flags `reRenderOneBlock` (41.7 against 25 ms) only because of Expo Go's overhead; the same figure at `55ca455` is as high. A release-build re-measure against the F3 ceilings is deferred to the optimization pass ([D9](../../docs/rewrite/07-roadmap.md#decisions)).
+
+## Large plain code blocks: iOS chunking, 2026-12-03
+
+iPhone 18 Pro simulator (iOS 27.2, 3x), Expo Go dev bundle, default theme, a temporary screen (not kept), judged by screenshot. Fix: [P3-39](../../docs/rewrite/phase-3/decisions.md#p3-39-large-plain-code-blocks-are-chunked-on-ios).
+
+| Case (one `text` fence) | Before | After |
+|---|---|---|
+| 50 lines x 80 chars | draws | not re-run |
+| 800 x 280, no numbers | blank | not re-run |
+| 800 x 280, line numbers, at the first chunk seam | not run | draws, gutter aligned, no visible gap |
+| 800 x 280, line numbers, scrolled to the end | not run | draws, last line 800 |
+| 2200 x 85 | blank | draws (top) |
+| 2200 x 85, wrap | not run | draws (mid-block) |
+
+Not checked: a physical iPhone, selection and Copy in a chunked block, a stream crossing the threshold, memory, large text.
+

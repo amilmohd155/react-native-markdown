@@ -1,4 +1,4 @@
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useMemo, type ComponentProps, type ReactNode } from 'react';
 import {
   Platform,
   ScrollView,
@@ -10,8 +10,12 @@ import {
 } from 'react-native';
 import type { ElementStyle } from '../../theme';
 import {
+  CHAR_WIDTH,
+  codeChunks,
   codeLineCount,
   codeLines,
+  gutterText,
+  plainChunkLines,
   rowText,
   singleGutterText,
 } from '../codeLines';
@@ -48,11 +52,13 @@ export function codeLayout({
 /** Space between the gutter's separator and the code. */
 const GUTTER_GAP = 8;
 
-/** Advance of one monospace digit, as a fraction of the font size (with margin). */
-const DIGIT_WIDTH = 0.62;
-
 /** Default code font size when the gutter style sets none. */
 const FALLBACK_FONT_SIZE = 14;
+
+/** The font scale a `Text` draws at, given `maxFontSizeMultiplier`. */
+function cappedScale(fontScale: number, max: number | undefined): number {
+  return max !== undefined && max >= 1 ? Math.min(fontScale, max) : fontScale;
+}
 
 /**
  * Least width of a gutter `Text`, from the digit count of the last line
@@ -66,14 +72,11 @@ export function useGutterWidth(
 ): number {
   const { fontScale } = useWindowDimensions();
   const { fontSize, paddingRight, paddingHorizontal, padding } = style.text;
-  const scale =
-    maxFontSizeMultiplier !== undefined && maxFontSizeMultiplier >= 1
-      ? Math.min(fontScale, maxFontSizeMultiplier)
-      : fontScale;
+  const scale = cappedScale(fontScale, maxFontSizeMultiplier);
   const digits = String(Math.max(1, lastLine)).length;
   const pad = paddingRight ?? paddingHorizontal ?? padding;
   return (
-    Math.ceil(digits * (fontSize ?? FALLBACK_FONT_SIZE) * scale * DIGIT_WIDTH) +
+    Math.ceil(digits * (fontSize ?? FALLBACK_FONT_SIZE) * scale * CHAR_WIDTH) +
     (typeof pad === 'number' ? pad : 0)
   );
 }
@@ -232,12 +235,46 @@ export interface PlainCodeBodyProps {
   readonly gutterStyle: ElementStyle;
   readonly selectable: boolean;
   readonly maxFontSizeMultiplier: number | undefined;
+  /** From {@link usePlainChunkLines}. */
+  readonly chunkLines: number | null;
+}
+
+/**
+ * Lines per chunk of a plain block that iOS would draw blank as one `Text`
+ * (#82), else `null`. `rows` is one `Text` per line already.
+ */
+export function usePlainChunkLines(
+  code: string,
+  layout: CodeLayout,
+  textStyle: TextStyle,
+  maxFontSizeMultiplier: number | undefined
+): number | null {
+  const { width, scale, fontScale } = useWindowDimensions();
+  const { fontSize = FALLBACK_FONT_SIZE, lineHeight = fontSize * 1.45 } =
+    textStyle;
+  const capped = cappedScale(fontScale, maxFontSizeMultiplier);
+  const skip = Platform.OS !== 'ios' || layout === 'rows';
+  const wrap = layout === 'wrap';
+  return useMemo(
+    () =>
+      skip
+        ? null
+        : plainChunkLines(code, {
+            fontSize,
+            lineHeight,
+            fontScale: capped,
+            pixelRatio: scale,
+            width,
+            wrap,
+          }),
+    [skip, code, fontSize, lineHeight, capped, scale, width, wrap]
+  );
 }
 
 /**
  * The body of the default (plain) code block for a {@link CodeLayout}. A
  * plain block has no colour spans, so the `gutter` mode keeps one code
- * `Text` (spike A2) at any size. In the numbered modes everything is hidden
+ * `Text` (spike A2) unless iOS needs chunks. In the numbered modes everything is hidden
  * from accessibility: the shell's labelled body reads the code.
  */
 export function PlainCodeBody({ layout, ...props }: PlainCodeBodyProps) {
@@ -268,24 +305,45 @@ function CodeText({
   textStyle,
   selectable,
   maxFontSizeMultiplier,
+  chunkLines,
 }: BodyProps) {
+  const chunks = useMemo(
+    () => (chunkLines === null ? null : codeChunks(code, false, chunkLines)),
+    [code, chunkLines]
+  );
+  const text = { style: textStyle, selectable, maxFontSizeMultiplier };
+  if (chunks === null) return <ChunkText {...text}>{code}</ChunkText>;
   return (
-    <Text
-      style={textStyle}
-      selectable={selectable}
-      maxFontSizeMultiplier={maxFontSizeMultiplier}
-    >
-      {code}
-    </Text>
+    <View>
+      {chunks.map((chunk) => (
+        <ChunkText key={chunk.firstLine} {...text}>
+          {chunk.text}
+        </ChunkText>
+      ))}
+    </View>
   );
 }
 
+/** Memoised: an unchanged chunk does not re-render while the block streams. */
+const ChunkText = memo(function CodeChunkText(
+  props: ComponentProps<typeof Text>
+) {
+  return <Text {...props} />;
+});
+
 /** Numbers without wrap: the gutter column stays put, the code scrolls. */
 function GutterBody(props: BodyProps) {
-  const { code, gutterStyle, maxFontSizeMultiplier } = props;
+  const { code, gutterStyle, maxFontSizeMultiplier, chunkLines } = props;
   const lastLine = Math.max(1, codeLineCount(code));
   const width = useGutterWidth(gutterStyle, lastLine, maxFontSizeMultiplier);
-  const texts = useMemo(() => [singleGutterText(code)], [code]);
+  // Chunked code: one gutter `Text` per chunk, so each pair rounds alike.
+  const texts = useMemo(() => {
+    if (chunkLines === null) return [singleGutterText(code)];
+    const all = codeChunks(code, false, chunkLines).map(gutterText);
+    // Native draws an empty last line after a final `\n`.
+    if (code.endsWith('\n')) all[all.length - 1] += '\n';
+    return all;
+  }, [code, chunkLines]);
   return (
     <GutterFrame
       texts={texts}
@@ -305,7 +363,7 @@ function RowsBody({
   gutterStyle,
   selectable,
   maxFontSizeMultiplier,
-}: BodyProps) {
+}: Omit<BodyProps, 'chunkLines'>) {
   const web = Platform.OS === 'web';
   const lines = useMemo(() => {
     const all = codeLines(code);
