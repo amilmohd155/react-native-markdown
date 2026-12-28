@@ -3,6 +3,7 @@ import {
   codeLineCount,
   codeLines,
   gutterText,
+  plainChunkLines,
   rowText,
   singleGutterText,
   type CodeChunk,
@@ -220,5 +221,55 @@ describe('rowText', () => {
       );
       expect(rows.join('')).toBe(code);
     }
+  });
+});
+
+describe('plainChunkLines (#82)', () => {
+  // A 3x iPhone with the default code style.
+  const iphone = {
+    fontSize: 14,
+    lineHeight: 20,
+    fontScale: 1,
+    pixelRatio: 3,
+    width: 400,
+    wrap: false,
+  };
+  const code = (lines: number, width: number) =>
+    Array.from({ length: lines }, () => 'x'.repeat(width)).join('\n');
+
+  it('keeps one Text under the budget', () => {
+    expect(plainChunkLines('', iphone)).toBeNull();
+    expect(plainChunkLines(code(900, 80), iphone)).toBeNull();
+  });
+
+  it('keeps every chunk under the budget on the sizes that drew blank', () => {
+    for (const [lines, width] of [
+      [800, 280],
+      [2200, 85],
+    ] as const) {
+      const per = plainChunkLines(code(lines, width), iphone)!;
+      expect(per).toBeLessThan(lines);
+      expect(per * 20 * width * 14 * 0.62 * 9).toBeLessThanOrEqual(2 ** 27);
+    }
+  });
+
+  it('shrinks chunks with the font scale and the wrapped rows', () => {
+    const long = code(3000, 200);
+    const base = plainChunkLines(long, iphone)!;
+    const large = plainChunkLines(long, { ...iphone, fontScale: 2 })!;
+    expect(large).toBeLessThan(base / 3);
+    const wrapped = plainChunkLines(long, { ...iphone, wrap: true })!;
+    expect(wrapped).toBe(Math.floor(2 ** 27 / (5 * 20 * 400 * 9)));
+  });
+
+  it('never goes below 2 lines per chunk', () => {
+    expect(plainChunkLines(code(4, 100000), iphone)).toBe(2);
+  });
+
+  it('codeChunks takes a larger chunk size', () => {
+    expect(texts(codeChunks('a\nb\nc\nd\ne', false, 3))).toEqual([
+      'a\nb\nc',
+      'd\ne',
+    ]);
   });
 });

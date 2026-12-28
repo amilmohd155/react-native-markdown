@@ -50,13 +50,20 @@ export function codeLineCount(code: string): number {
   return code.endsWith('\n') ? count : count + 1;
 }
 
-/** `code` in chunks of 2 or more lines (P3-30); `web` picks the text rule. */
-export function codeChunks(code: string, web: boolean): CodeChunk[] {
+/**
+ * `code` in chunks of `minLines` or more lines (P3-30: 2); `web` picks the
+ * text rule.
+ */
+export function codeChunks(
+  code: string,
+  web: boolean,
+  minLines = LINES_PER_CHUNK
+): CodeChunk[] {
   const chunks: CodeChunk[] = [];
   let from = 0;
   let firstLine = 1;
   while (from < code.length) {
-    const { end, lines } = chunkEnd(code, from);
+    const { end, lines } = chunkEnd(code, from, minLines);
     const last = end === code.length;
     const text =
       !web && !last && code.charCodeAt(end - 1) === 10
@@ -67,6 +74,59 @@ export function codeChunks(code: string, web: boolean): CodeChunk[] {
     from = end;
   }
   return chunks;
+}
+
+/** Advance of one monospace character, as a fraction of the font size. */
+export const CHAR_WIDTH = 0.62;
+
+/**
+ * Largest area, in device pixels, planned for one plain code `Text`. iOS
+ * draws a `Text` blank past about 2^28 (bench/results/REPORT.md); half of that
+ * leaves room for the estimate.
+ */
+const MAX_TEXT_PIXELS = 2 ** 27;
+
+/**
+ * Lines per chunk for a plain block too large to draw as one `Text` on iOS,
+ * or `null` when one `Text` is safe. The area is estimated from the longest
+ * line, so it errs towards smaller chunks.
+ * shortcut: chunks split between lines only, so one enormous line can still
+ * exceed the limit; split inside lines if that is ever reported.
+ */
+export function plainChunkLines(
+  code: string,
+  {
+    fontSize,
+    lineHeight,
+    fontScale,
+    pixelRatio,
+    width,
+    wrap,
+  }: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontScale: number;
+    readonly pixelRatio: number;
+    /** Window width in points: the least (`wrap`: the only) `Text` width. */
+    readonly width: number;
+    readonly wrap: boolean;
+  }
+): number | null {
+  let longest = 0;
+  let from = 0;
+  while (from < code.length) {
+    const nl = code.indexOf('\n', from);
+    const end = nl === -1 ? code.length : nl;
+    longest = Math.max(longest, end - from);
+    from = end + 1;
+  }
+  const lineWidth = longest * fontSize * CHAR_WIDTH * fontScale;
+  const rows = wrap ? Math.max(1, Math.ceil(lineWidth / width)) : 1;
+  const textWidth = wrap ? width : Math.max(width, lineWidth);
+  const perLine =
+    rows * lineHeight * fontScale * textWidth * pixelRatio * pixelRatio;
+  if (codeLineCount(code) * perLine <= MAX_TEXT_PIXELS) return null;
+  return Math.max(2, Math.floor(MAX_TEXT_PIXELS / perLine));
 }
 
 /** The gutter text of a chunk: its line numbers, one per line. */
@@ -91,10 +151,14 @@ export function singleGutterText(code: string): string {
 
 /**
  * End offset and line count of the chunk starting at `from`: just after the
- * first complete line that is at least the {@link LINES_PER_CHUNK}th and not
- * blank, or the end of `code`.
+ * first complete line that is at least the `minLines`th and not blank, or the
+ * end of `code`.
  */
-function chunkEnd(code: string, from: number): { end: number; lines: number } {
+function chunkEnd(
+  code: string,
+  from: number,
+  minLines: number
+): { end: number; lines: number } {
   let at = from;
   let lines = 0;
   for (;;) {
@@ -106,7 +170,7 @@ function chunkEnd(code: string, from: number): { end: number; lines: number } {
     lines++;
     const blank = code.slice(at, nl).trim() === '';
     at = nl + 1;
-    if (lines >= LINES_PER_CHUNK && !blank) return { end: at, lines };
+    if (lines >= minLines && !blank) return { end: at, lines };
   }
 }
 

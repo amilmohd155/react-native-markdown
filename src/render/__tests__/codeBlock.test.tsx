@@ -412,3 +412,35 @@ describe('building blocks for the highlighted block', () => {
     ]);
   });
 });
+
+describe('default CodeBlock too large for one iOS Text (#82)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const LARGE = `${Array.from({ length: 3000 }, (_, i) => `line ${i}`).join('\n')}\n`;
+
+  it.each([
+    ['scroll', {}],
+    ['wrap', { wrap: true }],
+    ['gutter', { lineNumbers: true }],
+  ])('chunks the code in %s, joining back to it', async (_, codeBlock) => {
+    const { all } = await renderBlock({ codeBlock }, { code: LARGE });
+    const chunks = all(isCode).map(textOfNode);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.join('\n')).toBe(LARGE);
+  });
+
+  it('mirrors the chunks in the gutter, line for line', async () => {
+    const { all } = await renderBlock(
+      { codeBlock: { lineNumbers: true } },
+      { code: LARGE }
+    );
+    const rows = (n: TestInstance) => textOfNode(n).split('\n').length;
+    expect(all(isGutter).map(rows)).toEqual(all(isCode).map(rows));
+  });
+
+  it.each(['android', 'web'] as const)('keeps one Text on %s', async (os) => {
+    jest.replaceProperty(Platform, 'OS', os);
+    const { all } = await renderBlock({}, { code: LARGE });
+    expect(all(isCode)).toHaveLength(1);
+  });
+});

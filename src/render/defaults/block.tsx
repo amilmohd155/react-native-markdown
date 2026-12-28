@@ -36,7 +36,11 @@ import {
   type TableCellSize,
 } from '../contexts';
 import { checkboxHitSlop } from '../checkbox';
-import { codeLayout, PlainCodeBody } from './codeBlockLayout';
+import {
+  codeLayout,
+  PlainCodeBody,
+  usePlainChunkLines,
+} from './codeBlockLayout';
 import {
   CodeBlockShell,
   codeBlockLabel,
@@ -291,6 +295,14 @@ export function CodeBlock({
     onToggleWrap: toggleWrap,
   });
   const { lineNumbers } = options.codeBlock;
+  const layout = codeLayout({ lineNumbers, wrap });
+  const maxFontSizeMultiplier = options.maxFontSizeMultiplier ?? undefined;
+  const chunkLines = usePlainChunkLines(
+    code,
+    layout,
+    style.text,
+    maxFontSizeMultiplier
+  );
   return (
     <CodeBlockShell
       code={code}
@@ -298,16 +310,18 @@ export function CodeBlock({
       style={style.container}
       header={header}
       // Numbered bodies are hidden from accessibility: the label reads them.
-      // A language label also needs the labelled element.
-      labelled={lineNumbers || language !== null}
+      // A language label also needs the labelled element, and so does a
+      // chunked body, or a screen reader reads it chunk by chunk.
+      labelled={lineNumbers || language !== null || chunkLines !== null}
     >
       <PlainCodeBody
         code={code}
-        layout={codeLayout({ lineNumbers, wrap })}
+        layout={layout}
         textStyle={style.text}
         gutterStyle={theme.codeBlockGutter}
         selectable={options.selectable}
-        maxFontSizeMultiplier={options.maxFontSizeMultiplier ?? undefined}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        chunkLines={chunkLines}
       />
     </CodeBlockShell>
   );
